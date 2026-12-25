@@ -1,4 +1,4 @@
-[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-foundation-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.0.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-foundation-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -27,8 +27,7 @@ Foundation defines the shared contracts that all peer layers consume. These cont
 - **`AuthProvider`** — abstracts authentication and token management. `syzygy-services-ios` provides the concrete OAuth and keychain implementations.
 - **`StorageProvider`** — abstracts local persistence. `syzygy-services-ios` provides the concrete Keychain implementation.
 - **`LoggerProtocol`** — abstracts logging and observability so all peer layers can log without depending on a specific logging framework.
-
-> These contracts are currently defined as planned interfaces. Concrete implementations will ship with `syzygy-services-ios` in Phase 2 of the ecosystem roadmap.
+- **`WebSocketProvider`** — abstracts a WebSocket connection.
 
 ## Release Process
 
@@ -59,7 +58,7 @@ For the full release standard see the [Syzygy-Hub/.github release standard](http
 
 ```swift
 // In Package.swift
-.package(url: "https://github.com/Syzygy-Hub/syzygy-foundation-ios", from: "2.0.0")
+.package(url: "https://github.com/Syzygy-Hub/syzygy-foundation-ios", from: "3.5.0")
 
 // Add to your target dependencies
 .product(name: "SyzygyFoundation", package: "syzygy-foundation-ios")
@@ -88,55 +87,153 @@ For the full ecosystem architecture see [syzygy-ecosystem.md](https://github.com
 - `SyzygyID<T>` — phantom-typed UUID-backed identifier preventing accidental ID mixing
 - `Page<T>` / `PaginationRequest` — paginated data structures
 - `SyzygyTimestamp` / `SyzygyDuration` / `TimeProvider` — cross-platform time primitives
-- `ValidationResult` / `ValidationRule` — validation contract and result type
+- `SystemTimeProvider` — wall-clock `TimeProvider`
+- `ValidationResult` / `ValidationRule<Value>` — typed validation contract and result type
 
 ### Contracts
 
 #### NetworkClientProtocol
 ```swift
-func execute(_ request: NetworkRequest) async throws -> NetworkResponse
-func dispose()
+import SyzygyFoundation
+
+func load(using client: any NetworkClientProtocol) async throws -> NetworkResponse {
+    let request = NetworkRequest(url: "https://example.com", method: .get)
+    let response = try await client.execute(request)
+    client.dispose()
+    return response
+}
 ```
 
 #### AuthProvider
 ```swift
-var statePublisher: AnyPublisher<AuthState, Never> { get }
-var state: AuthState { get }
-func authenticate(token: AuthToken)
-func refresh() async throws -> AuthToken
-func signOut()
-func canUseBiometric() -> Bool
-func authenticateWithBiometric(reason: String) async -> Bool
-func refreshToken() async -> Bool
+import Combine
+import SyzygyFoundation
+
+func observeAuth(_ auth: any AuthProvider) -> AnyCancellable {
+    // `state` is the synchronous read; `statePublisher` emits the current value, then every change.
+    print(auth.state.isAuthenticated)
+    return auth.statePublisher.sink { state in
+        print(state.isAuthenticated)
+    }
+}
+
+func useAuth(_ auth: any AuthProvider) async throws {
+    auth.authenticate(token: AuthToken(accessToken: "access", refreshToken: "refresh"))
+
+    // `refresh()` is the canonical method: it returns the new token or throws.
+    let token: AuthToken = try await auth.refresh()
+
+    // `refreshToken()` is the Bool convenience for background use.
+    let refreshed: Bool = await auth.refreshToken()
+
+    if auth.canUseBiometric() {
+        let passed = await auth.authenticateWithBiometric(reason: "Unlock your account")
+        print(passed)
+    }
+    print(token.isExpired, refreshed)
+    auth.signOut()
+}
 ```
+
+In an `async` context you can also iterate `for await state in auth.statePublisher.values`.
 
 #### ConnectivityProvider
 ```swift
-var statePublisher: AnyPublisher<ConnectivityState, Never> { get }
-var state: ConnectivityState { get }
-var isConnected: Bool { get }
-func dispose()
+import Combine
+import SyzygyFoundation
+
+func observeConnectivity(_ connectivity: any ConnectivityProvider) -> AnyCancellable {
+    print(connectivity.state, connectivity.isConnected)
+    return connectivity.statePublisher.sink { state in
+        print(state.isConnected)
+    }
+}
+// Call `dispose()` when the provider is no longer needed.
 ```
 
 #### StorageProvider
+
+Every operation is `async throws`. `StorageKey<T: Codable & Sendable>` converts through `Codable`.
+
 ```swift
-func get<T: Codable>(_ key: StorageKey<T>) -> T?
-func set<T: Codable>(_ value: T, for key: StorageKey<T>)
-func remove<T>(_ key: StorageKey<T>)
-func clear()
+import SyzygyFoundation
+
+let launchCount = StorageKey<Int>(identifier: "launch_count", defaultValue: 0)
+
+func recordLaunch(in storage: any StorageProvider) async throws {
+    let count = try await storage.get(launchCount) ?? 0
+    try await storage.set(count + 1, for: launchCount)
+}
+
+func reset(_ storage: any StorageProvider) async throws {
+    try await storage.remove(launchCount) // succeeds even when nothing is stored
+    try await storage.clear()
+}
 ```
+
+`get` returns the stored value, else the key's `defaultValue`, else `nil`. A stored value that cannot be decoded throws `SyzygyStorageError.decodingFailed` (code `decoding_failed`).
 
 #### LoggerProtocol
 ```swift
-func log(_ entry: LogEntry)
-// Convenience: debug/info/warning/error/critical
+import SyzygyFoundation
+
+func report(to logger: any LoggerProtocol) {
+    logger.log(LogEntry(level: .info, message: "Started", timestamp: .now()))
+    logger.warning("Low disk space", metadata: ["free": "1GB"])
+    // Also: debug, info, error, critical
+}
 ```
 
 #### AnalyticsProvider
+
+Event properties and user traits are `[String: AnalyticsValue]`: string, integer, decimal, boolean, list or object.
+
 ```swift
-func track(_ event: AnalyticsEvent)
-func identify(userId: String, traits: [String: String])
-func reset()
+import SyzygyFoundation
+
+func track(with analytics: any AnalyticsProvider, plan: String) {
+    analytics.track(AnalyticsEvent(name: "checkout", properties: [
+        "total": 9.99,
+        "items": 2,
+        "tags": ["new", "sale"],
+        "coupon": ["code": "WELCOME", "applied": true]
+    ]))
+    analytics.identify(userId: "user-123", traits: ["plan": .string(plan), "seats": 3])
+    analytics.reset()
+}
+```
+
+#### WebSocketProvider
+
+`disconnect()` must not trigger an automatic reconnect. `messages()` and `connectionStates()` streams stay open across `disconnect()` and finish only on `dispose()`, which releases every resource. Sending while not connected, or connecting after `dispose()`, throws `WebSocketError.notConnected` (code `network_unavailable`).
+
+```swift
+import Foundation
+import SyzygyFoundation
+
+func chat(over socket: any WebSocketProvider, url: URL) async throws {
+    let states = await socket.connectionStates() // current state, then every change
+    let watcher = Task {
+        for await state in states { print(state) }
+    }
+
+    try await socket.connect(to: url)
+    let messages = await socket.messages()
+    try await socket.send(text: "hello")
+    try await socket.send(data: Data([0x01]))
+
+    for await message in messages {
+        switch message {
+        case .text(let text): print(text)
+        case .data(let data): print(data.count)
+        }
+        break
+    }
+
+    await socket.disconnect()
+    await socket.dispose()
+    await watcher.value
+}
 ```
 
 ### Shared Types
@@ -148,50 +245,48 @@ func reset()
 
 ### Errors
 
-#### SyzygyFoundationError (v2.0.0)
+#### SyzygyFoundationError
 
-A typed, `Sendable` error model for Foundation-level failures. Conforms to `LocalizedError`.
+A typed error model for Foundation-level failures. Conforms to `SyzygyError`, so every case has a `code`, `message`, `severity` and `underlyingError`. `.cancelled` has severity `info`; every other case is `error`.
 
 ```swift
-public enum SyzygyFoundationError: Error, Sendable {
-    case network(underlying: (any Error)?)
-    case authentication(underlying: (any Error)?)
-    case notFound
-    case timeout
-    case cancelled
-    case unknown(underlying: (any Error)?)
+import SyzygyFoundation
+
+func describe(_ error: SyzygyFoundationError) -> String {
+    switch error {
+    case .network, .authentication, .unknown:
+        return "\(error.code.rawValue): \(error.message) \(String(describing: error.underlyingError))"
+    case .notFound, .timeout, .cancelled:
+        return "\(error.code.rawValue) (\(error.severity))"
+    }
 }
 ```
 
-| Case | When to use |
-|---|---|
-| `.network(underlying:)` | Transport-level failures (no connection, TLS, timeout) |
-| `.authentication(underlying:)` | Token invalid, biometric rejected |
-| `.notFound` | Resource absent (HTTP 404 equivalent) |
-| `.timeout` | Operation exceeded its deadline |
-| `.cancelled` | Operation cancelled before completion |
-| `.unknown(underlying:)` | Anything that doesn't fit the above |
+| Case | Code | When to use |
+|---|---|---|
+| `.network(underlying:)` | `network_unavailable` | Transport-level failures (no connection, TLS, timeout) |
+| `.authentication(underlying:)` | `unauthenticated` | Token invalid, biometric rejected |
+| `.notFound` | `not_found` | Resource absent (HTTP 404 equivalent) |
+| `.timeout` | `timeout` | Operation exceeded its deadline |
+| `.cancelled` | `cancelled` | Operation cancelled before completion |
+| `.unknown(underlying:)` | `unknown` | Anything that doesn't fit the above |
 
-#### Legacy error types
+#### Error building blocks
 
 - `SyzygyError` — base error protocol
-- `SyzygyErrorCode` — typed, extensible error codes
+- `SyzygyErrorCode` — typed, extensible error codes (encodes as a plain string)
 - `SyzygyErrorSeverity` — error severity levels
+- `SyzygyStorageError`, `WebSocketError` — contract errors, both conforming to `SyzygyError`
 
-## Breaking Changes (v2.0.0)
+## Migrating from 3.0.0
 
-The following changes are **breaking** relative to v1.x:
-
-- **`NetworkClientProtocol`** — `dispose()` is now a required method. Any conforming type must implement it (a no-op `func dispose() {}` is sufficient).
-- **`ConnectivityProvider`** — `dispose()` is now a required method. Any conforming type must implement it.
-- **`AuthProvider`** — `canUseBiometric() -> Bool`, `authenticateWithBiometric(reason:) async -> Bool`, and `refreshToken() async -> Bool` are now required methods.
-- **`SyzygyFoundationError`** — new typed error enum. Replaces ad-hoc `Error` throws in Foundation-layer code; update catch sites accordingly.
+3.5.0 contains breaking changes. See the migration notes in [CHANGELOG.md](CHANGELOG.md).
 
 ### Testing Support
 
 Import `SyzygyFoundationTesting` in test targets only.
 
-- `MockLogger`, `MockConnectivityProvider`, `MockAuthProvider`, `MockStorageProvider`, `MockNetworkClient`
+- `MockLogger`, `MockConnectivityProvider`, `MockAuthProvider`, `MockStorageProvider`, `MockNetworkClient`, `MockWebSocketProvider`
 - `SpyAnalyticsProvider`
 - `FixtureProvider`, `FixedTimeProvider`
 
@@ -200,17 +295,26 @@ Import `SyzygyFoundationTesting` in test targets only.
 ### Implementing a contract
 
 ```swift
+import Foundation
 import SyzygyFoundation
 
 final class URLSessionNetworkClient: NetworkClientProtocol {
     func execute(_ request: NetworkRequest) async throws -> NetworkResponse {
-        var urlRequest = URLRequest(url: URL(string: request.url)!)
+        guard let url = URL(string: request.url) else {
+            throw SyzygyFoundationError.unknown(underlying: URLError(.badURL))
+        }
+        var urlRequest = URLRequest(url: url, timeoutInterval: request.timeoutSeconds)
         urlRequest.httpMethod = request.method.rawValue
+        urlRequest.httpBody = request.body
         request.headers.forEach { urlRequest.setValue($1, forHTTPHeaderField: $0) }
         let (data, response) = try await URLSession.shared.data(for: urlRequest)
-        let http = response as! HTTPURLResponse
+        guard let http = response as? HTTPURLResponse else {
+            throw SyzygyFoundationError.network(underlying: nil)
+        }
         return NetworkResponse(statusCode: http.statusCode, data: data, headers: [:])
     }
+
+    func dispose() {}
 }
 ```
 
@@ -231,14 +335,15 @@ let postId = SyzygyID<Post>.generate()
 
 ```swift
 import XCTest
+import SyzygyFoundation
 import SyzygyFoundationTesting
 
 final class MyServiceTests: XCTestCase {
     func testFetchReturnsData() async throws {
         let client = MockNetworkClient()
         let response = NetworkResponse(statusCode: 200, data: Data(), headers: [:])
-        client.enqueue(response)
-        let result = try await client.execute(NetworkRequest(url: "https://example.com"))
+        client.responses.append(response)
+        let result = try await client.execute(NetworkRequest(url: "https://example.com", method: .get))
         XCTAssertEqual(result.statusCode, 200)
     }
 }
@@ -257,4 +362,4 @@ Contributions are welcome. Please follow the [Syzygy engineering standards](http
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+MIT. Copyright (c) 2026 [Ayush Kumar Sethi](https://github.com/aks5686). See [LICENSE](LICENSE).

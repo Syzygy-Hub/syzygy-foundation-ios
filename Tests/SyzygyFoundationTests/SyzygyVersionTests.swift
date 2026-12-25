@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 import SyzygyFoundation
 
 struct SyzygyVersionTests {
@@ -12,8 +13,17 @@ struct SyzygyVersionTests {
         #expect(version.description == "1.2.3-beta")
     }
 
-    @Test func currentVersionMatchesRelease() {
-        #expect(SyzygyVersion.current.description == "3.0.0")
+    // version.matches-manifest
+    @Test func currentVersionMatchesManifest() throws {
+        let manifest = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../../syzygy.yml")
+            .standardized
+        let lines = try String(contentsOf: manifest, encoding: .utf8).split(whereSeparator: \.isNewline)
+        let version = lines.first { $0.hasPrefix("version:") }?
+            .dropFirst("version:".count)
+            .trimmingCharacters(in: .whitespaces)
+        #expect(version == SyzygyVersion.current.description)
     }
 
     @Test func comparable() {

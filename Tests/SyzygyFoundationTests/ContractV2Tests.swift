@@ -110,4 +110,28 @@ struct SyzygyFoundationErrorTests {
             #expect(error.errorDescription != nil)
         }
     }
+
+    // errors.foundation-mapping
+    @Test func mapsEveryCaseToCodeAndSeverity() {
+        let errors: [SyzygyFoundationError] = [
+            .network(underlying: nil), .authentication(underlying: nil), .notFound,
+            .timeout, .cancelled, .unknown(underlying: nil)
+        ]
+        let codes: [SyzygyErrorCode] = [
+            .networkUnavailable, .unauthenticated, .notFound, .timeout, .cancelled, .unknown
+        ]
+        let severities: [SyzygyErrorSeverity] = [.error, .error, .error, .error, .info, .error]
+        #expect(errors.map(\.code) == codes)
+        #expect(errors.map(\.severity) == severities)
+        for error in errors {
+            let syzygyError: any SyzygyError = error
+            #expect(syzygyError.errorDescription == syzygyError.message)
+        }
+    }
+
+    @Test func exposesUnderlyingError() {
+        struct Cause: Error {}
+        #expect(SyzygyFoundationError.network(underlying: Cause()).underlyingError is Cause)
+        #expect(SyzygyFoundationError.timeout.underlyingError == nil)
+    }
 }

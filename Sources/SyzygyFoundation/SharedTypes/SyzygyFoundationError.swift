@@ -4,8 +4,8 @@ import Foundation
 ///
 /// Use `SyzygyFoundationError` as the concrete error type when throwing from
 /// Foundation-level code. Callers can switch exhaustively over the cases or
-/// inspect the `underlying` error for lower-level details.
-public enum SyzygyFoundationError: Error, Sendable {
+/// inspect the `underlyingError` for lower-level details.
+public enum SyzygyFoundationError: SyzygyError {
     /// A network-level failure (e.g. no connection, TLS error, timeout from the
     /// transport layer). Attach the originating error via `underlying` when available.
     case network(underlying: (any Error)?)
@@ -26,10 +26,37 @@ public enum SyzygyFoundationError: Error, Sendable {
     case unknown(underlying: (any Error)?)
 }
 
-// MARK: - LocalizedError
+// MARK: - SyzygyError
 
-extension SyzygyFoundationError: LocalizedError {
-    public var errorDescription: String? {
+extension SyzygyFoundationError {
+    /// The stable code for this case.
+    public var code: SyzygyErrorCode {
+        switch self {
+        case .network: return .networkUnavailable
+        case .authentication: return .unauthenticated
+        case .notFound: return .notFound
+        case .timeout: return .timeout
+        case .cancelled: return .cancelled
+        case .unknown: return .unknown
+        }
+    }
+
+    /// `.info` for `.cancelled`, otherwise `.error`.
+    public var severity: SyzygyErrorSeverity {
+        if case .cancelled = self { return .info }
+        return .error
+    }
+
+    /// The attached lower-level error, if any.
+    public var underlyingError: (any Error)? {
+        switch self {
+        case .network(let error), .authentication(let error), .unknown(let error): return error
+        case .notFound, .timeout, .cancelled: return nil
+        }
+    }
+
+    /// A human-readable description, including the underlying error when present.
+    public var message: String {
         switch self {
         case .network(let error):
             if let error { return "Network error: \(error.localizedDescription)" }

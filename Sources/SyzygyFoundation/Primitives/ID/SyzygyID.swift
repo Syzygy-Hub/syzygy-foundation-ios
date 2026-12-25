@@ -8,6 +8,17 @@ public struct SyzygyID<T>: Equatable, Hashable, Comparable, Codable, CustomStrin
         self.rawValue = rawValue
     }
 
+    /// Decodes from a plain string.
+    public init(from decoder: any Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+
+    /// Encodes as a plain string.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
     public static func generate() -> SyzygyID<T> {
         SyzygyID(rawValue: UUID().uuidString)
     }

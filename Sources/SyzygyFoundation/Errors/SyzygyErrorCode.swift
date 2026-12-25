@@ -10,6 +10,19 @@ public struct SyzygyErrorCode: Equatable, Hashable, Codable, Sendable, Expressib
         self.rawValue = value
     }
 
+    // MARK: - Codable
+
+    /// Decodes from a plain string.
+    public init(from decoder: any Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+
+    /// Encodes as a plain string.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
     // MARK: - Predefined codes
 
     public static let unknown: SyzygyErrorCode = "unknown"

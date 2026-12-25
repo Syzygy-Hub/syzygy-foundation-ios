@@ -1,4 +1,7 @@
-/// A protocol for types that can validate a value and return a ValidationResult.
-public protocol ValidationRule: Sendable {
-    func validate<T>(_ value: T) -> ValidationResult
+/// A rule that validates a value of one type and returns a `ValidationResult`.
+public protocol ValidationRule<Value>: Sendable {
+    /// The type of value this rule validates.
+    associatedtype Value
+    /// Validates the value.
+    func validate(_ value: Value) -> ValidationResult
 }

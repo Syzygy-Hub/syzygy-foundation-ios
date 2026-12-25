@@ -14,7 +14,8 @@ public protocol AuthProvider: AnyObject, Sendable {
     /// Stores the given token and transitions to `.authenticated`.
     func authenticate(token: AuthToken)
 
-    /// Refreshes the access token. Throws on failure.
+    /// Refreshes the access token and returns it. Throws on failure.
+    /// This is the canonical refresh method.
     func refresh() async throws -> AuthToken
 
     /// Signs out and transitions to `.unauthenticated`.
@@ -37,7 +38,8 @@ public protocol AuthProvider: AnyObject, Sendable {
     ///   was cancelled, or is unavailable.
     func authenticateWithBiometric(reason: String) async -> Bool
 
-    /// Attempts a background token refresh without requiring user interaction.
+    /// Convenience form of `refresh()` for background use: attempts a token refresh
+    /// without requiring user interaction and reports only whether it worked.
     ///
     /// - Returns: `true` if the token was successfully refreshed; `false` otherwise.
     func refreshToken() async -> Bool

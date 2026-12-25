@@ -3,7 +3,7 @@ import SyzygyFoundation
 /// A test analytics provider that records all calls.
 public final class SpyAnalyticsProvider: AnalyticsProvider, @unchecked Sendable {
     public var trackedEvents: [AnalyticsEvent] = []
-    public var identifiedUsers: [(userId: String, traits: [String: String])] = []
+    public var identifiedUsers: [(userId: String, traits: [String: AnalyticsValue])] = []
     public var resetCallCount: Int = 0
 
     public init() {}
@@ -12,7 +12,7 @@ public final class SpyAnalyticsProvider: AnalyticsProvider, @unchecked Sendable 
         trackedEvents.append(event)
     }
 
-    public func identify(userId: String, traits: [String: String]) {
+    public func identify(userId: String, traits: [String: AnalyticsValue]) {
         identifiedUsers.append((userId: userId, traits: traits))
     }
 

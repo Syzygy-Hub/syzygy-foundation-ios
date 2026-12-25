@@ -5,6 +5,12 @@ on:
     branches: ['**']
     tags-ignore: ['*']
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     uses: Syzygy-Hub/.github/.github/workflows/ios-ci.yml@main
+    with:
+      # GitHub had no Apple silicon macOS runners available on 25 December 2026.
+      runner: macos-15
