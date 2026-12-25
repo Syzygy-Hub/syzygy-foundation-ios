@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 import SyzygyFoundation
 
 @Suite struct SyzygyErrorCodeTests {
@@ -36,5 +37,11 @@ import SyzygyFoundation
     @Test func expressibleByStringLiteral() {
         let code: SyzygyErrorCode = "my_code"
         #expect(code.rawValue == "my_code")
+    }
+
+    @Test func encodesAndDecodesAsPlainString() throws {
+        let data = try JSONEncoder().encode([SyzygyErrorCode.timeout])
+        #expect(String(bytes: data, encoding: .utf8) == #"["timeout"]"#)
+        #expect(try JSONDecoder().decode([SyzygyErrorCode].self, from: data) == [.timeout])
     }
 }

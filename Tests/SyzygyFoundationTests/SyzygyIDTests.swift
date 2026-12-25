@@ -1,12 +1,23 @@
 import Testing
+import Foundation
 import SyzygyFoundation
 
 struct SyzygyIDTests {
+    @Test func encodesAndDecodesAsPlainString() throws {
+        struct Phantom {}
+        let data = try JSONEncoder().encode([SyzygyID<Phantom>(rawValue: "abc")])
+        #expect(String(bytes: data, encoding: .utf8) == #"["abc"]"#)
+        let decoded = try JSONDecoder().decode([SyzygyID<Phantom>].self, from: data)
+        #expect(decoded.first?.rawValue == "abc")
+    }
+
+    // id.generate-unique-and-non-empty
     @Test func generateProducesUniqueIDs() {
         struct Phantom {}
         let idOne = SyzygyID<Phantom>.generate()
         let idTwo = SyzygyID<Phantom>.generate()
         #expect(idOne != idTwo)
+        #expect(!idOne.rawValue.isEmpty)
     }
 
     @Test func rawValueRoundTrip() {
