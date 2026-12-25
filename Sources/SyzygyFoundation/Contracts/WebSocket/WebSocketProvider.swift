@@ -1,6 +1,7 @@
 import Foundation
 
 /// Contract for a WebSocket connection.
+@available(iOS 13.0, macOS 10.15, tvOS 13.0, watchOS 6.0, *)
 public protocol WebSocketProvider: Sendable {
     /// The current connection state.
     var connectionState: WebSocketConnectionState { get async }
@@ -38,6 +39,7 @@ public protocol WebSocketProvider: Sendable {
     func dispose() async
 }
 
+@available(iOS 13.0, macOS 10.15, tvOS 13.0, watchOS 6.0, *)
 public extension WebSocketProvider {
     /// Returns the incoming binary messages only, filtered from `messages()`.
     func binaryMessages() async -> AsyncStream<Data> {

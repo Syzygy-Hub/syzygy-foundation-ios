@@ -3,6 +3,7 @@ import SyzygyFoundation
 
 /// An in-memory WebSocket provider that records sent messages and lets a test
 /// deliver incoming ones.
+@available(iOS 13.0, macOS 10.15, tvOS 13.0, watchOS 6.0, *)
 public actor MockWebSocketProvider: WebSocketProvider {
     /// The current connection state.
     public private(set) var connectionState: WebSocketConnectionState = .disconnected {
