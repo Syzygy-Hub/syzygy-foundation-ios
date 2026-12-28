@@ -1,4 +1,4 @@
-[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-foundation-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-foundation-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.7-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -58,7 +58,7 @@ For the full release standard see the [Syzygy-Hub/.github release standard](http
 
 ```swift
 // In Package.swift
-.package(url: "https://github.com/Syzygy-Hub/syzygy-foundation-ios", from: "3.5.0")
+.package(url: "https://github.com/Syzygy-Hub/syzygy-foundation-ios", from: "3.5.7")
 
 // Add to your target dependencies
 .product(name: "SyzygyFoundation", package: "syzygy-foundation-ios")
@@ -89,8 +89,22 @@ For the full ecosystem architecture see [syzygy-ecosystem.md](https://github.com
 - `SyzygyTimestamp` / `SyzygyDuration` / `TimeProvider` — cross-platform time primitives
 - `SystemTimeProvider` — wall-clock `TimeProvider`
 - `ValidationResult` / `ValidationRule<Value>` — typed validation contract and result type
+- `LoadState<T>` — `loading`, `loaded`, `empty` or `failed`; a refresh keeps the last value
+- `appendPage(current:next:)` — joins the next page onto a `LoadState<Page<T>>`, ignoring repeated page numbers
 
 ### Contracts
+
+#### DateFormatting
+
+`SyzygyDateStyle` is `short`, `medium`, `time` or `relative`; `now` is used by `relative` only. Foundation ships no implementation.
+
+```swift
+import SyzygyFoundation
+
+func label(for created: SyzygyTimestamp, using formatter: any DateFormatting) -> String {
+    formatter.format(timestamp: created, style: .relative, now: .now())
+}
+```
 
 #### NetworkClientProtocol
 ```swift
@@ -275,6 +289,7 @@ func describe(_ error: SyzygyFoundationError) -> String {
 
 - `SyzygyError` — base error protocol
 - `SyzygyErrorCode` — typed, extensible error codes (encodes as a plain string)
+- `isRetryable` — on a code or an error; true only for `timeout`, `server_error` and `network_unavailable`
 - `SyzygyErrorSeverity` — error severity levels
 - `SyzygyStorageError`, `WebSocketError` — contract errors, both conforming to `SyzygyError`
 
