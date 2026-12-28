@@ -64,3 +64,17 @@ public enum LoadState<T> {
 }
 
 extension LoadState: Sendable where T: Sendable {}
+
+extension LoadState: Equatable where T: Equatable {
+    /// Errors match when their code and message match.
+    public static func == (lhs: LoadState<T>, rhs: LoadState<T>) -> Bool {
+        switch (lhs, rhs) {
+        case let (.loading(a), .loading(b)): a == b
+        case let (.loaded(a), .loaded(b)): a == b
+        case (.empty, .empty): true
+        case let (.failed(first, a), .failed(second, b)):
+            first.code == second.code && first.message == second.message && a == b
+        default: false
+        }
+    }
+}

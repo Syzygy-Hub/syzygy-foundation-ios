@@ -99,4 +99,13 @@ struct LoadStateTests {
         }
         #expect(LoadState<Int>().map { $0 }.value == nil)
     }
+
+    @Test func statesCompareByContent() {
+        #expect(LoadState.loaded(value: 1) == .loaded(value: 1))
+        #expect(LoadState.loaded(value: 1) != .loaded(value: 2))
+        #expect(LoadState<Int>() == .loading(previous: nil))
+        #expect(LoadState<Int>.empty != LoadState<Int>())
+        let states = LoadState<Int>.loaded(value: 3)
+        #expect(states.startLoading() == .loading(previous: 3))
+    }
 }
