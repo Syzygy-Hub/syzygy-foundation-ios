@@ -12,5 +12,7 @@ jobs:
   ci:
     uses: Syzygy-Hub/.github/.github/workflows/ios-ci.yml@main
     with:
+      breaking_check: true
       # GitHub had no Apple silicon macOS runners available on 25 December 2026.
       runner: macos-15
+      xcode_version: '16.4'
