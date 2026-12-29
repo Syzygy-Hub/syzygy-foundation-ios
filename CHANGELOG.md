@@ -8,13 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
-## [3.5.7] - 2026-12-28
+## [3.5.7] - 2026-12-29
 
 ### Added
 - `LoadState<T>` — `loading`, `loaded`, `empty` and `failed` screen state that keeps the last value during a refresh.
 - `appendPage(current:next:)` — joins the next page onto a `LoadState<Page<T>>`.
-- `isRetryable` on `SyzygyErrorCode` and `SyzygyError`.
+- `isRetryable` on `SyzygyErrorCode` and `SyzygyError`: `timeout`, `network_unavailable`, `server_error` and `server_error_500` to `server_error_599`.
 - `DateFormatting` contract and `SyzygyDateStyle`.
+- `TimestampingLogger`: `debug`, `info`, `warning`, `error` and `critical` use its clock, also through `any LoggerProtocol`.
 
 ## [3.5.0] - 2026-12-25
 
