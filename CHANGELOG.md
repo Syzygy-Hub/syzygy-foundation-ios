@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [3.5.7] - 2026-12-29
 
+### Changed
+- Minimum iOS raised from 16 to 17. iOS 16 apps must stay on 3.5.0.
+
 ### Added
 - `LoadState<T>` — `loading`, `loaded`, `empty` and `failed` screen state that keeps the last value during a refresh.
 - `appendPage(current:next:)` — joins the next page onto a `LoadState<Page<T>>`.
