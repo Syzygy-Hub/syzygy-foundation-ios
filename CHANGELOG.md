@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [3.5.7] - 2026-12-31
+
+### Changed
+- Minimum iOS raised from 16 to 17. iOS 16 apps must stay on 3.5.0.
+
+### Added
+- `LoadState<T>` — `loading`, `loaded`, `empty` and `failed` screen state that keeps the last value during a refresh.
+- `appendPage(current:next:)` — joins the next page onto a `LoadState<Page<T>>`.
+- `isRetryable` on `SyzygyErrorCode` and `SyzygyError`: `timeout`, `network_unavailable`, `server_error` and `server_error_500` to `server_error_599`.
+- `DateFormatting` contract and `SyzygyDateStyle`.
+- `TimestampingLogger`: `debug`, `info`, `warning`, `error` and `critical` use its clock, also through `any LoggerProtocol`.
+
 ## [3.5.0] - 2026-12-25
 
 ### Added
@@ -249,7 +261,8 @@ The following protocol requirements are new in v2.0.0. Any concrete conformance 
 - CI coverage step added: `--enable-code-coverage` flag + `llvm-cov report` summary written to `GITHUB_STEP_SUMMARY`
 - README rewritten to Syzygy engineering standard
 
-[Unreleased]: https://github.com/Syzygy-Hub/syzygy-foundation-ios/compare/3.5.0...HEAD
+[Unreleased]: https://github.com/Syzygy-Hub/syzygy-foundation-ios/compare/3.5.7...HEAD
+[3.5.7]: https://github.com/Syzygy-Hub/syzygy-foundation-ios/compare/3.5.0...3.5.7
 [3.5.0]: https://github.com/Syzygy-Hub/syzygy-foundation-ios/compare/3.0.0...3.5.0
 [3.0.0]: https://github.com/Syzygy-Hub/syzygy-foundation-ios/compare/2.0.0...3.0.0
 [2.0.0]: https://github.com/Syzygy-Hub/syzygy-foundation-ios/compare/1.2.0...2.0.0

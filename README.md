@@ -1,4 +1,4 @@
-[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-foundation-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-foundation-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.7-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-foundation-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -13,7 +13,7 @@ The root layer of the Syzygy ecosystem — providing SharedTypes, base protocols
 
 syzygy-foundation-ios is the base layer that every other Syzygy iOS library depends on. It defines the protocols that Services implements, the value types that UI and Core consume, and the error types the whole stack shares. Nothing in Foundation has behaviour beyond property storage — no network calls, no platform APIs, no business logic. Swap any implementation in Services or Core by conforming to these contracts; Foundation never needs to change.
 
-## Role in the Syzygy Ecosystem
+### Role in the Syzygy Ecosystem
 
 `syzygy-foundation-ios` is the root layer — the only dependency shared by all peer layers. It depends on nothing. Every peer layer (UI, Core, Services, AI) depends on Foundation and nothing else.
 
@@ -23,24 +23,12 @@ Full ecosystem architecture: [ecosystem-fragment.md](https://github.com/Syzygy-H
 
 Foundation defines the shared contracts that all peer layers consume. These contracts are the abstraction layer that allows UI, Core, Services and AI to each depend on Foundation without depending on each other.
 
-- **`NetworkClientProtocol`** — abstracts HTTP networking so any peer layer can make network requests without depending on a concrete implementation. `syzygy-services-ios` provides the concrete URLSession implementation.
-- **`AuthProvider`** — abstracts authentication and token management. `syzygy-services-ios` provides the concrete OAuth and keychain implementations.
-- **`StorageProvider`** — abstracts local persistence. `syzygy-services-ios` provides the concrete Keychain implementation.
-- **`LoggerProtocol`** — abstracts logging and observability so all peer layers can log without depending on a specific logging framework.
-- **`WebSocketProvider`** — abstracts a WebSocket connection.
-
-## Release Process
-
-Releases follow the Syzygy tag-push release flow:
-
-1. Create a `release/X.X.X` branch
-2. Bump the version in `syzygy.yml`, `Package.swift` (via git tag — SPM uses tags), the README badge, `CHANGELOG.md`, and `Sources/SyzygyFoundation/SharedTypes/SyzygyVersion.swift`
-3. Open a PR to `main` and wait for CI to pass
-4. Merge the PR
-5. Push the tag: `git tag X.X.X` and `git push origin X.X.X`
-6. The tag push triggers the org-level release workflow which validates `syzygy.yml` matches the tag, extracts the CHANGELOG entry, and creates the GitHub Release
-
-For the full release standard see the [Syzygy-Hub/.github release standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/release-standard.md).
+- **`NetworkClientProtocol`** — abstracts HTTP networking so any peer layer can make network requests without depending on a concrete implementation. `syzygy-services-ios` provides `URLSessionNetworkClient`.
+- **`AuthProvider`** — abstracts authentication and token management. `syzygy-services-ios` provides `SyzygyAuthProvider`.
+- **`StorageProvider`** — abstracts local persistence. `syzygy-services-ios` provides `KeychainStorageProvider` and `UserDefaultsStorageProvider`.
+- **`WebSocketProvider`** — abstracts WebSocket connections. `syzygy-services-ios` provides `URLSessionWebSocketProvider`.
+- **`ConnectivityProvider`** — abstracts the online/offline state. `syzygy-services-ios` implements it.
+- **`LoggerProtocol`** — abstracts logging so all peer layers can log without depending on a specific logging framework.
 
 ## Platforms
 
@@ -50,7 +38,7 @@ For the full release standard see the [Syzygy-Hub/.github release standard](http
 
 ## Requirements
 
-- iOS 16.0+
+- iOS 17.0+
 - Swift 6.0+
 - Xcode 16+
 
@@ -58,7 +46,7 @@ For the full release standard see the [Syzygy-Hub/.github release standard](http
 
 ```swift
 // In Package.swift
-.package(url: "https://github.com/Syzygy-Hub/syzygy-foundation-ios", from: "3.5.0")
+.package(url: "https://github.com/Syzygy-Hub/syzygy-foundation-ios", from: "3.5.7")
 
 // Add to your target dependencies
 .product(name: "SyzygyFoundation", package: "syzygy-foundation-ios")
@@ -89,10 +77,26 @@ For the full ecosystem architecture see [syzygy-ecosystem.md](https://github.com
 - `SyzygyTimestamp` / `SyzygyDuration` / `TimeProvider` — cross-platform time primitives
 - `SystemTimeProvider` — wall-clock `TimeProvider`
 - `ValidationResult` / `ValidationRule<Value>` — typed validation contract and result type
+- `LoadState<T>` — screen state: `loading`, `loaded`, `empty` or `failed`; a refresh or failure keeps the last value. Two failed states are equal when the error `code` and `message` and the previous values are equal
+- `appendPage(current:next:)` — joins the next `Page<T>` onto a `LoadState<Page<T>>`; a repeated, old or skipped page number leaves it unchanged
+- `DateFormatting` / `SyzygyDateStyle` — date formatting contract (`short`, `medium`, `time`, `relative`); Foundation ships no implementation
 
 ### Contracts
 
-#### NetworkClientProtocol
+**DateFormatting**
+
+`SyzygyDateStyle` is `short`, `medium`, `time` or `relative`; `now` is used by `relative` only. Foundation ships no implementation.
+
+```swift
+import SyzygyFoundation
+
+func label(for created: SyzygyTimestamp, using formatter: any DateFormatting) -> String {
+    formatter.format(timestamp: created, style: .relative, now: .now())
+}
+```
+
+**NetworkClientProtocol**
+
 ```swift
 import SyzygyFoundation
 
@@ -104,7 +108,8 @@ func load(using client: any NetworkClientProtocol) async throws -> NetworkRespon
 }
 ```
 
-#### AuthProvider
+**AuthProvider**
+
 ```swift
 import Combine
 import SyzygyFoundation
@@ -137,7 +142,8 @@ func useAuth(_ auth: any AuthProvider) async throws {
 
 In an `async` context you can also iterate `for await state in auth.statePublisher.values`.
 
-#### ConnectivityProvider
+**ConnectivityProvider**
+
 ```swift
 import Combine
 import SyzygyFoundation
@@ -151,7 +157,7 @@ func observeConnectivity(_ connectivity: any ConnectivityProvider) -> AnyCancell
 // Call `dispose()` when the provider is no longer needed.
 ```
 
-#### StorageProvider
+**StorageProvider**
 
 Every operation is `async throws`. `StorageKey<T: Codable & Sendable>` converts through `Codable`.
 
@@ -173,7 +179,8 @@ func reset(_ storage: any StorageProvider) async throws {
 
 `get` returns the stored value, else the key's `defaultValue`, else `nil`. A stored value that cannot be decoded throws `SyzygyStorageError.decodingFailed` (code `decoding_failed`).
 
-#### LoggerProtocol
+**LoggerProtocol**
+
 ```swift
 import SyzygyFoundation
 
@@ -184,7 +191,9 @@ func report(to logger: any LoggerProtocol) {
 }
 ```
 
-#### AnalyticsProvider
+`debug`, `info`, `warning`, `error` and `critical` stamp entries from the system clock. A logger with its own clock conforms to `TimestampingLogger`, and they then use it, also through `any LoggerProtocol`.
+
+**AnalyticsProvider**
 
 Event properties and user traits are `[String: AnalyticsValue]`: string, integer, decimal, boolean, list or object.
 
@@ -203,7 +212,7 @@ func track(with analytics: any AnalyticsProvider, plan: String) {
 }
 ```
 
-#### WebSocketProvider
+**WebSocketProvider**
 
 `disconnect()` must not trigger an automatic reconnect. `messages()` and `connectionStates()` streams stay open across `disconnect()` and finish only on `dispose()`, which releases every resource. Sending while not connected, or connecting after `dispose()`, throws `WebSocketError.notConnected` (code `network_unavailable`).
 
@@ -245,7 +254,7 @@ func chat(over socket: any WebSocketProvider, url: URL) async throws {
 
 ### Errors
 
-#### SyzygyFoundationError
+**SyzygyFoundationError**
 
 A typed error model for Foundation-level failures. Conforms to `SyzygyError`, so every case has a `code`, `message`, `severity` and `underlyingError`. `.cancelled` has severity `info`; every other case is `error`.
 
@@ -271,16 +280,13 @@ func describe(_ error: SyzygyFoundationError) -> String {
 | `.cancelled` | `cancelled` | Operation cancelled before completion |
 | `.unknown(underlying:)` | `unknown` | Anything that doesn't fit the above |
 
-#### Error building blocks
+**Error building blocks**
 
 - `SyzygyError` — base error protocol
 - `SyzygyErrorCode` — typed, extensible error codes (encodes as a plain string)
+- `isRetryable` — on a code or an error; true only for `timeout`, `network_unavailable`, `server_error` and every `server_error_5NN` (500 to 599)
 - `SyzygyErrorSeverity` — error severity levels
 - `SyzygyStorageError`, `WebSocketError` — contract errors, both conforming to `SyzygyError`
-
-## Migrating from 3.0.0
-
-3.5.0 contains breaking changes. See the migration notes in [CHANGELOG.md](CHANGELOG.md).
 
 ### Testing Support
 
@@ -353,12 +359,29 @@ final class MyServiceTests: XCTestCase {
 
 - Async pattern: `async throws`
 - `SyzygyError` conforms to `LocalizedError` — `errorDescription` returns `message`
-- `ConnectivityProvider`: self-detecting via `NWPathMonitor`
+- `ConnectivityProvider`: a contract only; `syzygy-services-ios` detects with `NWPathConnectivityProvider` (`NWPathMonitor`)
 - `SyzygyBuildInfo`: inject at app startup from `Bundle.main`
 
 ## Contributing
 
 Contributions are welcome. Please follow the [Syzygy engineering standards](https://github.com/Syzygy-Hub/.github/tree/main/engineering/standards) when submitting pull requests.
+
+## Releases
+
+Releases follow the Syzygy tag-push release flow:
+
+1. Create a `release/X.X.X` branch
+2. Bump the version in `syzygy.yml`, `Package.swift` (via git tag — SPM uses tags), the README badge, `CHANGELOG.md`, and `Sources/SyzygyFoundation/SharedTypes/SyzygyVersion.swift`
+3. Open a PR to `main` and wait for CI to pass
+4. Merge the PR
+5. Push the tag: `git tag X.X.X` and `git push origin X.X.X`
+6. The tag push triggers the org-level release workflow which validates `syzygy.yml` matches the tag, extracts the CHANGELOG entry, and creates the GitHub Release
+
+For the full release standard see the [Syzygy-Hub/.github release standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/release-standard.md).
+
+### Upgrading from 3.0.0
+
+3.5.0 contains breaking changes. See the migration notes in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

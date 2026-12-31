@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "syzygy-foundation-ios",
-    platforms: [.iOS(.v16)],
+    platforms: [.iOS(.v17)],
     products: [
         .library(name: "SyzygyFoundation", targets: ["SyzygyFoundation"]),
         .library(name: "SyzygyFoundationTesting", targets: ["SyzygyFoundationTesting"])
